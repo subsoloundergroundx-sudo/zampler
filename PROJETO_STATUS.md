@@ -50,4 +50,5 @@
 - Ao concluir uma tarefa, atualizar a seÃ§Ã£o "JÃ¡ feito" deste arquivo.
 
 ## Log de alterações
-- fix/sequencer-lag: loop de 33 ms do MainActivity só atualiza patternBank quando as notas mudam (evita recomposição da tela inteira). NÃO compilado: Gradle falhou com 'Unable to establish loopback connection' neste ambiente.
+- fix/sequencer-lag: loop de 33 ms do MainActivity só atualiza patternBank quando as notas mudam (evita recomposição da tela inteira). Compilado e montado no GitHub Actions (run 49926122111, sucesso: compileDebugKotlin e assembleDebug).
+- ci: workflow .github/workflows/build.yml roda no push. Gera debug.keystore padrão (não está no repo) e compila o APK debug. Não altera o build.gradle.kts (gerado pelo AI Studio).
