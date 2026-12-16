@@ -759,8 +759,11 @@ fun PadSamplerApp(
                     lastPatternVersion = patVer
                     val captured = PatternBankUtils.captureEngineNotes()
                     val curSlot = patternBank.getOrElse(activePatternIndex) { PatternSlotConfig(activePatternIndex) }
-                    patternBank = patternBank.map {
-                        if (it.index == activePatternIndex) curSlot.copy(notes = captured) else it
+                    // Only touch state when notes really changed, so the 30 fps loop does not recompose the whole screen
+                    if (curSlot.notes != captured) {
+                        patternBank = patternBank.map {
+                            if (it.index == activePatternIndex) curSlot.copy(notes = captured) else it
+                        }
                     }
                 }
             }
