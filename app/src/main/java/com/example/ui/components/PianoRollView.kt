@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +93,33 @@ private val PianoRollNoteFill = Color(0xFFAD2E58)
 private val PianoRollNoteBright = Color(0xFFD63B6C)
 
 @Composable
+private fun GroupActionButton(label: String, tag: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(onClick = onClick)
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(RetroDarkBg)
+                .border(1.dp, KoalaCyan, RoundedCornerShape(4.dp))
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = label,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                color = KoalaCyan
+            )
+        }
+    }
+}
+
+@Composable
 fun PianoRollDialog(
     patternSlot: PatternSlotConfig,
     pads: Map<Int, PadUiModel>,
@@ -124,6 +152,9 @@ fun PianoRollDialog(
 
     // Selected note key(s): (padIndex, tick)
     var selectedNoteKeys by remember { mutableStateOf<Set<Pair<Int, Int>>>(emptySet()) }
+    // Box-select marquee (long-press then drag), in grid pixel space
+    var marqueeStart by remember { mutableStateOf<Offset?>(null) }
+    var marqueeEnd by remember { mutableStateOf<Offset?>(null) }
     var activeEditPad by remember { mutableStateOf(0) }
 
     val notes = patternSlot.notes
@@ -537,6 +568,42 @@ fun PianoRollDialog(
                                     .width(totalGridWidthDp)
                                     .height(gridHeightDp)
                                     .testTag("pr_grid_canvas")
+                                    .pointerInput(notes, stepWidthPx, trackHeightPx) {
+                                        // Hold, then drag: box-select every note the rectangle touches
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { offset ->
+                                                marqueeStart = offset
+                                                marqueeEnd = offset
+                                            },
+                                            onDrag = { change, _ ->
+                                                change.consume()
+                                                marqueeEnd = change.position
+                                            },
+                                            onDragEnd = {
+                                                val ms = marqueeStart
+                                                val me = marqueeEnd
+                                                if (ms != null && me != null) {
+                                                    val l = kotlin.math.min(ms.x, me.x)
+                                                    val r = kotlin.math.max(ms.x, me.x)
+                                                    val t = kotlin.math.min(ms.y, me.y)
+                                                    val b = kotlin.math.max(ms.y, me.y)
+                                                    selectedNoteKeys = notes.filter { n ->
+                                                        val startX = (n.tick * 0.5f + n.shift) * stepWidthPx
+                                                        val noteW = (n.durationTicks * 0.5f * stepWidthPx).coerceAtLeast(stepWidthPx * 0.45f)
+                                                        val y0 = n.padIndex * trackHeightPx
+                                                        val y1 = y0 + trackHeightPx
+                                                        startX < r && startX + noteW > l && y0 < b && y1 > t
+                                                    }.map { it.padIndex to it.tick }.toSet()
+                                                }
+                                                marqueeStart = null
+                                                marqueeEnd = null
+                                            },
+                                            onDragCancel = {
+                                                marqueeStart = null
+                                                marqueeEnd = null
+                                            }
+                                        )
+                                    }
                                     .pointerInput(notes, lengthSteps, snapGrid, isPencilMode, stepWidthPx, trackHeightPx) {
                                         detectTapGestures { tapOffset ->
                                             val padIdx = (tapOffset.y / trackHeightPx).toInt().coerceIn(0, 15)
@@ -699,6 +766,27 @@ fun PianoRollDialog(
                                         strokeWidth = 2.dp.toPx()
                                     )
                                 }
+
+                                // 5. Box-select marquee
+                                val mStart = marqueeStart
+                                val mEnd = marqueeEnd
+                                if (mStart != null && mEnd != null) {
+                                    val ml = kotlin.math.min(mStart.x, mEnd.x)
+                                    val mt = kotlin.math.min(mStart.y, mEnd.y)
+                                    val mw = kotlin.math.abs(mEnd.x - mStart.x)
+                                    val mh = kotlin.math.abs(mEnd.y - mStart.y)
+                                    drawRect(
+                                        color = KoalaCyan.copy(alpha = 0.18f),
+                                        topLeft = Offset(ml, mt),
+                                        size = Size(mw, mh)
+                                    )
+                                    drawRect(
+                                        color = KoalaCyan,
+                                        topLeft = Offset(ml, mt),
+                                        size = Size(mw, mh),
+                                        style = Stroke(width = 1.dp.toPx())
+                                    )
+                                }
                             }
                         }
                     }
@@ -746,6 +834,58 @@ fun PianoRollDialog(
                                 onCommitNotes(updated)
                             }
                         )
+                    }
+                }
+            }
+
+            // 3d. GROUP ACTIONS for a box-selected set: volume, nudge, snap to grid (one undo step each)
+            if (selectedNotes.size > 1) {
+                val nudgeTicks = kotlin.math.max(1, kotlin.math.round(snapGrid.stepIncrement * 2f).toInt())
+                Surface(
+                    color = KoalaPanelWine,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, KoalaCyan.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pr_group_bar")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "${selectedNotes.size} NOTAS",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            color = KoalaCyan,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
+                        GroupActionButton("VOL -", "pr_grp_vol_down") {
+                            onCommitNotes(PatternBankUtils.scaleSelectedVelocity(notes, selectedNoteKeys, 0.8f))
+                        }
+                        GroupActionButton("VOL +", "pr_grp_vol_up") {
+                            onCommitNotes(PatternBankUtils.scaleSelectedVelocity(notes, selectedNoteKeys, 1.25f))
+                        }
+                        GroupActionButton("<<", "pr_grp_nudge_left") {
+                            val (upd, sel) = PatternBankUtils.moveSelected(notes, selectedNoteKeys, -nudgeTicks, lengthSteps)
+                            onCommitNotes(upd)
+                            selectedNoteKeys = sel
+                        }
+                        GroupActionButton(">>", "pr_grp_nudge_right") {
+                            val (upd, sel) = PatternBankUtils.moveSelected(notes, selectedNoteKeys, nudgeTicks, lengthSteps)
+                            onCommitNotes(upd)
+                            selectedNoteKeys = sel
+                        }
+                        GroupActionButton("ENCAIXAR", "pr_grp_snap") {
+                            val (upd, sel) = PatternBankUtils.snapSelected(notes, selectedNoteKeys, snapGrid.stepIncrement, lengthSteps)
+                            onCommitNotes(upd)
+                            selectedNoteKeys = sel
+                        }
+                        GroupActionButton("X", "pr_grp_clear") {
+                            selectedNoteKeys = emptySet()
+                        }
                     }
                 }
             }

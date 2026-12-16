@@ -232,6 +232,52 @@ object PatternBankUtils {
         }
     }
 
+    /** Group move: shifts all selected notes by deltaTicks (clamped to pattern). Returns notes and new selection keys. */
+    fun moveSelected(
+        allNotes: List<SequenceNote>,
+        selectedKeys: Set<Pair<Int, Int>>,
+        deltaTicks: Int,
+        lengthSteps: Int
+    ): Pair<List<SequenceNote>, Set<Pair<Int, Int>>> {
+        if (selectedKeys.isEmpty() || deltaTicks == 0) return allNotes to selectedKeys
+        val maxTicks = lengthSteps * 2
+        val moved = allNotes.filter { (it.padIndex to it.tick) in selectedKeys }
+            .map { n -> n.copy(tick = (n.tick + deltaTicks).coerceIn(0, maxTicks - 1)) }
+        val rest = allNotes.filter { (it.padIndex to it.tick) !in selectedKeys }
+        return mergeDeduplicated(rest, moved) to moved.map { it.padIndex to it.tick }.toSet()
+    }
+
+    /** Group volume: multiplies velocity of all selected notes (0.10..1.00). */
+    fun scaleSelectedVelocity(
+        allNotes: List<SequenceNote>,
+        selectedKeys: Set<Pair<Int, Int>>,
+        factor: Float
+    ): List<SequenceNote> = allNotes.map { n ->
+        if ((n.padIndex to n.tick) in selectedKeys) n.copy(velocity = (n.velocity * factor).coerceIn(0.10f, 1.0f)) else n
+    }
+
+    /**
+     * Group snap ("encaixar"): moves each selected note's real start (tick + shift) to the nearest grid line
+     * of [stepIncrement] steps, and clears its micro-shift.
+     */
+    fun snapSelected(
+        allNotes: List<SequenceNote>,
+        selectedKeys: Set<Pair<Int, Int>>,
+        stepIncrement: Float,
+        lengthSteps: Int
+    ): Pair<List<SequenceNote>, Set<Pair<Int, Int>>> {
+        if (selectedKeys.isEmpty() || stepIncrement <= 0f) return allNotes to selectedKeys
+        val maxTicks = lengthSteps * 2
+        val moved = allNotes.filter { (it.padIndex to it.tick) in selectedKeys }.map { n ->
+            val posSteps = n.tick * 0.5f + n.shift
+            val snappedSteps = (posSteps / stepIncrement).roundToInt() * stepIncrement
+            val newTick = (snappedSteps * 2f).roundToInt().coerceIn(0, maxTicks - 1)
+            n.copy(tick = newTick, shift = 0f)
+        }
+        val rest = allNotes.filter { (it.padIndex to it.tick) !in selectedKeys }
+        return mergeDeduplicated(rest, moved) to moved.map { it.padIndex to it.tick }.toSet()
+    }
+
     private fun mergeDeduplicated(base: List<SequenceNote>, incoming: List<SequenceNote>): List<SequenceNote> {
         val map = LinkedHashMap<Pair<Int, Int>, SequenceNote>()
         base.forEach { map[it.padIndex to it.tick] = it }
