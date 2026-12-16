@@ -185,6 +185,21 @@ enum class MixerPluginId(
             MixerPluginParamSpec("MODE", 0.50f) { sidechainModeLabel(it) },
             MixerPluginParamSpec("SOURCE", 11f / 26f) { sidechainSourceShortLabel(sidechainSourceCodeFromNorm(it)) }
         )
+    ),
+    URBAN(
+        id = 12,
+        title = "Urban Adaptive Duck",
+        shortName = "URBAN",
+        accentColor = PastelMint,
+        category = "DYNAMICS",
+        params = listOf(
+            MixerPluginParamSpec("SENS", 0.55f) { "%.0fdB".format(-2f - it * 42f) },
+            MixerPluginParamSpec("DEPTH", 0.70f) { "%.0f%%".format(it * 100f) },
+            MixerPluginParamSpec("ATT", 0.10f) { "%.0fms".format(1f + it * 29f) },
+            MixerPluginParamSpec("REL", 0.30f) { "%.0fms".format(20f + it * 380f) },
+            MixerPluginParamSpec("ADAPT", 0.50f) { "%.0f%%".format(it * 100f) },
+            MixerPluginParamSpec("SOURCE", 11f / 26f) { sidechainSourceShortLabel(sidechainSourceCodeFromNorm(it)) }
+        )
     );
 
     companion object {

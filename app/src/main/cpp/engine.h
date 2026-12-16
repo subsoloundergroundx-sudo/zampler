@@ -874,6 +874,8 @@ struct MixerPluginSlotDsp {
     float lfoPhase{0.0f};
     float limiterEnv{1.0f};
     float toneLpL{0.0f}, toneLpR{0.0f};
+    // URBAN adaptive sidechain ducker state
+    float urbanEnvFast{0.0f}, urbanEnvSlow{0.0f}, urbanGr{0.0f};
 
     void init() noexcept {
         activeType = MixerPluginType::NONE;
@@ -897,6 +899,7 @@ struct MixerPluginSlotDsp {
         lfoPhase = 0.0f;
         limiterEnv = 1.0f;
         toneLpL = toneLpR = 0.0f;
+        urbanEnvFast = urbanEnvSlow = urbanGr = 0.0f;
         for (int i = 0; i < 5; ++i) {
             meterValues[i].store(0.0f, std::memory_order_relaxed);
         }

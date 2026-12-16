@@ -30,7 +30,8 @@ enum class MixerPluginType : uint8_t {
     CHORUS = 8,
     AUTOPAN = 9,
     LIMITER = 10,
-    SIDECHAIN = 11
+    SIDECHAIN = 11,
+    URBAN = 12
 };
 
 inline float clampFloat(float v, float lo, float hi) noexcept {

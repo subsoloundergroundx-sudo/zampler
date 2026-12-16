@@ -756,6 +756,14 @@ bool AudioEngine::setMixerSlotPlugin(uint8_t ch, uint8_t slot, uint8_t pluginTyp
             s.params[4].store(0.50f, std::memory_order_relaxed); // Mode: 0=DUCK, 0.5=MASK, 1=DUAL
             s.params[5].store(11.0f / 26.0f, std::memory_order_relaxed); // Default Key: PAD 01 (Kick)
             break;
+        case MixerPluginType::URBAN:
+            s.params[0].store(0.55f, std::memory_order_relaxed); // Sens
+            s.params[1].store(0.70f, std::memory_order_relaxed); // Depth
+            s.params[2].store(0.10f, std::memory_order_relaxed); // Attack (~4ms)
+            s.params[3].store(0.30f, std::memory_order_relaxed); // Release (~134ms base)
+            s.params[4].store(0.50f, std::memory_order_relaxed); // Adapt
+            s.params[5].store(11.0f / 26.0f, std::memory_order_relaxed); // Key: PAD 01
+            break;
         case MixerPluginType::NONE:
         default:
             break;
@@ -2053,6 +2061,61 @@ void AudioEngine::processMixerSlot(uint8_t chIdx, MixerPluginSlotDsp& slot, floa
                 for (int b = 0; b < 4; ++b) {
                     slot.meterValues[1 + b].store(sidechainPool_[pidx].meterBands[b], std::memory_order_relaxed);
                 }
+            }
+            break;
+        }
+        case MixerPluginType::URBAN: {
+            // URBAN: adaptive sidechain ducker
+            // p0 SENS, p1 DEPTH, p2 ATT (1..30ms), p3 REL (20..400ms), p4 ADAPT, p5 SOURCE (same codes as SIDECHAIN)
+            int32_t srcCode = static_cast<int32_t>(std::round(clampFloat(p5, 0.0f, 1.0f) * 26.0f));
+            const float* keyPtr = nullptr;
+            bool hasKey = false;
+            if (srcCode >= 1 && srcCode <= static_cast<int32_t>(NUM_MIXER_CHANNELS)) {
+                int32_t kCh = srcCode - 1;
+                if (kCh != static_cast<int32_t>(chIdx) && sidechainChannelHasSignal_[kCh]) {
+                    keyPtr = sidechainChannelDry_[kCh];
+                    hasKey = true;
+                }
+            } else if (srcCode >= 11 && srcCode <= 26) {
+                int32_t kPad = srcCode - 11;
+                if (kPad >= 0 && kPad < static_cast<int32_t>(NUM_PADS) && padActive && padActive[kPad]) {
+                    keyPtr = padMixBuffers_[kPad];
+                    hasKey = true;
+                }
+            }
+
+            const float threshLin = std::pow(10.0f, (-2.0f - clampFloat(p0, 0.0f, 1.0f) * 42.0f) * 0.05f);
+            const float depth = clampFloat(p1, 0.0f, 1.0f);
+            const float adapt = clampFloat(p4, 0.0f, 1.0f);
+            const float attCoeff = 1.0f - std::exp(-1.0f / (0.001f * (1.0f + clampFloat(p2, 0.0f, 1.0f) * 29.0f) * sr));
+            const float relBaseMs = 20.0f + clampFloat(p3, 0.0f, 1.0f) * 380.0f;
+            const float fastRise = 1.0f - std::exp(-1.0f / (0.0005f * sr));  // 0.5 ms key rise
+            const float fastCoeff = 1.0f - std::exp(-1.0f / (0.002f * sr));   // 2 ms key fall
+            const float slowCoeff = 1.0f - std::exp(-1.0f / (0.300f * sr));   // 300 ms program level
+
+            for (int32_t i = 0; i < frames; ++i) {
+                float kPeak = 0.0f;
+                if (hasKey) {
+                    kPeak = std::max(std::abs(keyPtr[i * 2]), std::abs(keyPtr[i * 2 + 1]));
+                }
+                slot.urbanEnvFast += (kPeak - slot.urbanEnvFast) * ((kPeak > slot.urbanEnvFast) ? fastRise : fastCoeff);
+                slot.urbanEnvSlow += (slot.urbanEnvFast - slot.urbanEnvSlow) * slowCoeff;
+
+                // Adaptive release: transient-heavy key -> shorter release, steady key -> longer release
+                float transient = clampFloat((slot.urbanEnvFast - slot.urbanEnvSlow) / (slot.urbanEnvSlow + 1e-4f), 0.0f, 1.0f);
+                float relScale = clampFloat(1.0f + adapt * (1.0f - 2.0f * transient), 0.25f, 2.0f);
+                float relCoeff = 1.0f - std::exp(-1.0f / (0.001f * relBaseMs * relScale * sr));
+
+                float target = 0.0f;
+                if (slot.urbanEnvFast > threshLin) {
+                    float over = (slot.urbanEnvFast - threshLin) / std::max(0.01f, slot.urbanEnvFast + threshLin * 0.25f);
+                    target = clampFloat(over * 1.6f * depth, 0.0f, 0.96f * depth);
+                }
+                slot.urbanGr += (target - slot.urbanGr) * ((target > slot.urbanGr) ? attCoeff : relCoeff);
+
+                float g = 1.0f - slot.urbanGr;
+                buf[i * 2]     *= g;
+                buf[i * 2 + 1] *= g;
             }
             break;
         }
