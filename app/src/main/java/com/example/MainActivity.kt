@@ -283,7 +283,8 @@ fun PadSamplerApp(
     // Layout editor mode (toggled from the top-bar ⋮ menu)
     var layoutEditMode by remember { mutableStateOf(false) }
     // Layout prototype: true = pads above the sample editor (SAMPLE tab, portrait)
-    var layoutPadsOnTop by remember { mutableStateOf(false) }
+    val layoutPrefs = remember { context.getSharedPreferences("padforge_layout", android.content.Context.MODE_PRIVATE) }
+    var layoutPadsOnTop by remember { mutableStateOf(layoutPrefs.getBoolean("pads_on_top", false)) }
 
     // Long press action sheet
     var contextMenuPad by remember { mutableStateOf<Int?>(null) }
@@ -865,7 +866,10 @@ fun PadSamplerApp(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(RetroDarkBg)
                                         .border(1.dp, PastelYellow, RoundedCornerShape(6.dp))
-                                        .clickable { layoutPadsOnTop = !layoutPadsOnTop }
+                                        .clickable {
+                                            layoutPadsOnTop = !layoutPadsOnTop
+                                            layoutPrefs.edit().putBoolean("pads_on_top", layoutPadsOnTop).apply()
+                                        }
                                         .testTag("layout_swap_btn"),
                                     contentAlignment = Alignment.Center
                                 ) {
