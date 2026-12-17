@@ -102,3 +102,9 @@ Reproduzido pelo adb no Xiaomi (23129RA5FL), com o app instalado como com.zample
 - Hipóteses ainda abertas: (a) o toque no grid cai numa área que fecha o dialog; (b) a nota é criada e apagada logo em seguida pela captura do motor (loop de 33 ms do MainActivity, que substitui o patternBank pelo que o motor devolve); (c) o pattern carregado do projeto não casa com o pad.
 - Próximo passo: adicionar log (Log.d) no handler de toque do pr_grid_canvas e no commitPatternSlot, reinstalar e repetir o toque com logcat aberto.
 - Status: NÃO corrigido.
+## Resultado do teste com log (17/12/2026, branch debug/grid-tap-log, build 7011a4a)
+- Tap no grid COM notas (pattern 0, 56 notas): log PRDBG mostra o toque e o commit (56 -> 57). Criação OK.
+- Pattern vazia (após CLEAR na aba SEQUENCE): dois toques criaram notas (0 -> 1 -> 2), a barra mostra "2 NOTAS" e a faixa de shift aparece. Criação OK.
+- Nenhum sinal de sobrescrita pelo loop de captura do motor nesse teste (sem linha 'poll overwrite').
+- Conclusão: o bug de 'nota não aparece' do vídeo 2 NÃO reproduziu nessa build. Possível causa: versão anterior, ou o toque do vídeo caiu fora do grid. Próximo passo: gravar novo vídeo do mesmo teste.
+- Logs PRDBG estão só nesta branch de debug; não mesclar na main sem remover.
