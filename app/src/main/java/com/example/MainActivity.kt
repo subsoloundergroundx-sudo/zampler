@@ -1014,8 +1014,6 @@ fun PadSamplerApp(
                                     }
                                 )
                             }
-                            }
-                            if (layoutPadsOnTop) { gridSlot(); editorSlot() } else { editorSlot(); gridSlot() }
                         }
                         2 -> {
                             MixerView(
