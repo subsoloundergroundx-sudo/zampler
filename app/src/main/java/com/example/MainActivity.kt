@@ -38,6 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Clear
@@ -276,6 +277,8 @@ fun PadSamplerApp(
     var projectLoadingProgress by remember { mutableFloatStateOf(0.0f) }
     var projectLoadingText by remember { mutableStateOf("") }
     var showProjectDialog by remember { mutableStateOf(false) }
+    // Layout editor mode (toggled from the top-bar ⋮ menu)
+    var layoutEditMode by remember { mutableStateOf(false) }
 
     // Long press action sheet
     var contextMenuPad by remember { mutableStateOf<Int?>(null) }
@@ -827,7 +830,9 @@ fun PadSamplerApp(
                             }
                         },
                         onPanicStop = { NativeEngine.stopAll() },
-                        onOpenProjectMenu = { showProjectDialog = true }
+                        onOpenProjectMenu = { showProjectDialog = true },
+                        layoutEditMode = layoutEditMode,
+                        onLayoutEditToggle = { layoutEditMode = !layoutEditMode }
                     )
 
                     KoalaModeTabBar(
@@ -1127,7 +1132,9 @@ fun PadSamplerApp(
                                     }
                                 },
                                 onPanicStop = { NativeEngine.stopAll() },
-                                onOpenProjectMenu = { showProjectDialog = true }
+                                onOpenProjectMenu = { showProjectDialog = true },
+                        layoutEditMode = layoutEditMode,
+                        onLayoutEditToggle = { layoutEditMode = !layoutEditMode }
                             )
                             Box(modifier = Modifier.weight(1f)) {
                                 KoalaModeTabBar(
@@ -1210,7 +1217,9 @@ fun PadSamplerApp(
                                     }
                                 },
                                 onPanicStop = { NativeEngine.stopAll() },
-                                onOpenProjectMenu = { showProjectDialog = true }
+                                onOpenProjectMenu = { showProjectDialog = true },
+                        layoutEditMode = layoutEditMode,
+                        onLayoutEditToggle = { layoutEditMode = !layoutEditMode }
                             )
 
                             KoalaModeTabBar(
@@ -1648,7 +1657,9 @@ private fun TopBar(
     routeInfo: AudioRouteInfo,
     onToggleEngine: () -> Unit,
     onPanicStop: () -> Unit,
-    onOpenProjectMenu: () -> Unit
+    onOpenProjectMenu: () -> Unit,
+    layoutEditMode: Boolean = false,
+    onLayoutEditToggle: () -> Unit = {}
 ) {
     Surface(
         modifier = modifier
@@ -1669,6 +1680,41 @@ private fun TopBar(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Three-dot menu (top-left): Edit Layout toggles the layout editor mode
+                var menuOpen by remember { mutableStateOf(false) }
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clickable { menuOpen = true }
+                            .testTag("top_menu_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Menu",
+                            tint = if (layoutEditMode) PastelYellow else RetroTextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (layoutEditMode) "Done editing layout" else "Edit Layout",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onLayoutEditToggle()
+                            },
+                            modifier = Modifier.testTag("menu_edit_layout")
+                        )
+                    }
+                }
+
                 // App Title & Telemetry Pills
                 Row(
                     modifier = Modifier
