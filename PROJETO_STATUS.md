@@ -102,3 +102,8 @@ Reproduzido pelo adb no Xiaomi (23129RA5FL), com o app instalado como com.zample
 - Hipóteses ainda abertas: (a) o toque no grid cai numa área que fecha o dialog; (b) a nota é criada e apagada logo em seguida pela captura do motor (loop de 33 ms do MainActivity, que substitui o patternBank pelo que o motor devolve); (c) o pattern carregado do projeto não casa com o pad.
 - Próximo passo: adicionar log (Log.d) no handler de toque do pr_grid_canvas e no commitPatternSlot, reinstalar e repetir o toque com logcat aberto.
 - Status: NÃO corrigido.
+## Layout passo 2 (protótipo de troca) - 17/12/2026, branch feat/layout-swap-prototype
+- Testado no Xiaomi em retrato, aba SAMPLE: com Edit Layout ligado, o botão "EDITOR EM CIMA: TROCAR" inverte a ordem entre o editor de sample e a grade de pads.
+- Medido pelo uiautomator: antes, grade embaixo (pad 01 em y=1165) e editor em cima (1-SHOT em y=823); depois, grade em cima (pad 01 em y=654) e editor embaixo (1-SHOT em y=2118).
+- Limitações: só vale na aba SAMPLE e em retrato. Não tem arrastar livre nem snap magnético. O estado do modo Edit Layout se perde ao girar a tela (estado não salvo).
+- Próximo passo: arrastar com snap e salvar a ordem no projeto.
