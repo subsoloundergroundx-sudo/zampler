@@ -606,6 +606,7 @@ fun PianoRollDialog(
                                     }
                                     .pointerInput(notes, lengthSteps, snapGrid, isPencilMode, stepWidthPx, trackHeightPx) {
                                         detectTapGestures { tapOffset ->
+                                            android.util.Log.d("PRDBG", "tap x=${tapOffset.x} y=${tapOffset.y} pencil=$isPencilMode notes=${notes.size} lenSteps=$lengthSteps")
                                             val padIdx = (tapOffset.y / trackHeightPx).toInt().coerceIn(0, 15)
                                             activeEditPad = padIdx
                                             val rawStep = (tapOffset.x / stepWidthPx).coerceIn(0f, lengthSteps.toFloat() - 0.01f)

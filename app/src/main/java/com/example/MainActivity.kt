@@ -397,6 +397,7 @@ fun PadSamplerApp(
     }
 
     fun commitPatternSlot(slotIdx: Int, newSlot: PatternSlotConfig, pushUndo: Boolean) {
+        android.util.Log.d("PRDBG", "commit slot=$slotIdx active=$activePatternIndex notes=${newSlot.notes.size} pushUndo=$pushUndo")
         if (pushUndo) {
             if (seqUndoStack.size >= 40) seqUndoStack.removeAt(0)
             seqUndoStack.add(activePatternIndex to patternBank)
@@ -774,6 +775,7 @@ fun PadSamplerApp(
                     val curSlot = patternBank.getOrElse(activePatternIndex) { PatternSlotConfig(activePatternIndex) }
                     // Only touch state when notes really changed, so the 30 fps loop does not recompose the whole screen
                     if (curSlot.notes != captured) {
+                        android.util.Log.d("PRDBG", "poll overwrite slot=$activePatternIndex stateNotes=${curSlot.notes.size} engineNotes=${captured.size}")
                         patternBank = patternBank.map {
                             if (it.index == activePatternIndex) curSlot.copy(notes = captured) else it
                         }
