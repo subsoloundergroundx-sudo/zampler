@@ -107,3 +107,7 @@ Reproduzido pelo adb no Xiaomi (23129RA5FL), com o app instalado como com.zample
 - Medido pelo uiautomator: antes, grade embaixo (pad 01 em y=1165) e editor em cima (1-SHOT em y=823); depois, grade em cima (pad 01 em y=654) e editor embaixo (1-SHOT em y=2118).
 - Limitações: só vale na aba SAMPLE e em retrato. Não tem arrastar livre nem snap magnético. O estado do modo Edit Layout se perde ao girar a tela (estado não salvo).
 - Próximo passo: arrastar com snap e salvar a ordem no projeto.
+## Persistência da troca (validada no Xiaomi, 17/12/2026)
+- Ordem salva em SharedPreferences (padforge_layout / pads_on_top).
+- Teste: troca feita para PADS EM CIMA, app fechado com force-stop, reaberto. Após reabrir, o botão mostra PADS EM CIMA e a grade continua em cima (pad 01 em y=654).
+- Ordem é por aparelho, não por projeto. Arrastar livre com snap continua pendente.
