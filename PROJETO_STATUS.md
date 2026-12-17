@@ -94,3 +94,11 @@ Para cada teste, gravar mostrando: o que você tocou, o que esperava e o que aco
 - Shift em grupo: a seleção e a barra de grupo funcionam (vídeo 3). Se o shift ainda mexe em uma nota só, é bug a corrigir, não algo já feito.
 - O FFT do EQ não aparece em nenhum vídeo: não foi testado.
 - Editor de layout: só o menu ⋮ com Edit Layout existe. O resto é próximo passo.
+## Investigação: notas não aparecem ao tocar no grid (17/12/2026)
+Reproduzido pelo adb no Xiaomi (23129RA5FL), com o app instalado como com.zampler.xx:
+- Com a pattern 5 (1 BAR) aberta no piano roll, a barra de grupo mostra "21 NOTAS" e os pixels das notas estão na tela. Ou seja, notas existem e são desenhadas quando carregadas do projeto.
+- Um toque em linha vazia do grid (pencil mode) NÃO apareceu como nota selecionada: a faixa de shift/VEL do alvo sumiu.
+- No mesmo teste, o piano roll fechou e o app voltou para a aba SAMPLE, sem crash no logcat do PadForge (só crashes do serviço MIUI).
+- Hipóteses ainda abertas: (a) o toque no grid cai numa área que fecha o dialog; (b) a nota é criada e apagada logo em seguida pela captura do motor (loop de 33 ms do MainActivity, que substitui o patternBank pelo que o motor devolve); (c) o pattern carregado do projeto não casa com o pad.
+- Próximo passo: adicionar log (Log.d) no handler de toque do pr_grid_canvas e no commitPatternSlot, reinstalar e repetir o toque com logcat aberto.
+- Status: NÃO corrigido.
