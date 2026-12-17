@@ -203,6 +203,11 @@ object NativeEngine {
     external fun nativeSetMixerSlotParam(ch: Int, slot: Int, paramIdx: Int, normValue: Float): Boolean
     external fun nativeGetMixerSlotParam(ch: Int, slot: Int, paramIdx: Int): Float
     external fun nativeGetMixerSlotMeters(ch: Int, slot: Int): FloatArray?
+    external fun nativeGetSpectrum(bins: Int): FloatArray?
+
+    /** Live FFT spectrum of the master output, log-spaced bins in dBFS (about -120..0). */
+    fun getSpectrum(bins: Int): FloatArray =
+        if (isLoaded) (nativeGetSpectrum(bins) ?: FloatArray(bins) { -120f }) else FloatArray(bins) { -120f }
 
     @Volatile
     private var fixedVelocity: Float = 1.0f

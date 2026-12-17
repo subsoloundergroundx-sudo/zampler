@@ -2450,6 +2450,12 @@ void AudioEngine::renderAudioChunk(float* chunkOut, int32_t chunkFrames) noexcep
         float aR = std::abs(finalR);
         if (aL > mPeakL) mPeakL = aL;
         if (aR > mPeakR) mPeakR = aR;
+        // Feed the spectrum analyzer with the mono master
+        {
+            const int sw = specWrite_.load(std::memory_order_relaxed);
+            specRing_[sw] = 0.5f * (finalL + finalR);
+            specWrite_.store((sw + 1) & (kSpecRingSize - 1), std::memory_order_relaxed);
+        }
     }
     float prevMasterL = masterPeakL_.load(std::memory_order_relaxed);
     float prevMasterR = masterPeakR_.load(std::memory_order_relaxed);

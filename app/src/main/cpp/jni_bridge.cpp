@@ -759,4 +759,21 @@ Java_com_example_NativeEngine_nativeGetMixerSlotMeters(JNIEnv *env, jobject thiz
     return res;
 }
 
+JNIEXPORT jfloatArray JNICALL
+Java_com_example_NativeEngine_nativeGetSpectrum(JNIEnv *env, jobject thiz, jint bins) {
+    const int n = bins < 2 ? 2 : (bins > 128 ? 128 : static_cast<int>(bins));
+    float buf[128]{};
+    AudioEngine* engine = getEngine();
+    if (engine) {
+        engine->getSpectrumDb(buf, n);
+    } else {
+        for (int i = 0; i < n; ++i) buf[i] = -120.0f;
+    }
+    jfloatArray res = env->NewFloatArray(n);
+    if (res) {
+        env->SetFloatArrayRegion(res, 0, n, buf);
+    }
+    return res;
+}
+
 } // extern "C"

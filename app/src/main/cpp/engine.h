@@ -1,6 +1,9 @@
 #pragma once
 
 #include <oboe/Oboe.h>
+#include <cmath>
+#include <algorithm>
+#include <utility>
 #include <atomic>
 #include <memory>
 #include <cstdint>
@@ -981,6 +984,64 @@ public:
     float getMixerSlotParam(uint8_t ch, uint8_t slot, uint8_t paramIdx) const noexcept;
     void getMixerSlotMeters(uint8_t ch, uint8_t slot, float* outMeters5) const noexcept;
 
+    // Live spectrum of master output: Hann-windowed 1024-pt FFT, log-spaced bins, values in dBFS.
+    // Reads the ring written by the audio thread (lock-free, a torn read only costs one frame of accuracy).
+    void getSpectrumDb(float* outDb, int bins) const noexcept {
+        constexpr int N = 1024;
+        constexpr float PI_F = 3.14159265f;
+        float re[N];
+        float im[N];
+        const int sw = specWrite_.load(std::memory_order_relaxed);
+        for (int i = 0; i < N; ++i) {
+            const int idx = (sw + i) & (N - 1);  // oldest sample first
+            const float w = 0.5f - 0.5f * std::cos(2.0f * PI_F * static_cast<float>(i) / static_cast<float>(N - 1));
+            re[i] = specRing_[idx] * w;
+            im[i] = 0.0f;
+        }
+        for (int i = 1, j = 0; i < N; ++i) {  // bit reversal
+            int bit = N >> 1;
+            for (; j & bit; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) {
+                std::swap(re[i], re[j]);
+                std::swap(im[i], im[j]);
+            }
+        }
+        for (int len = 2; len <= N; len <<= 1) {  // iterative radix-2 butterflies
+            const float ang = -2.0f * PI_F / static_cast<float>(len);
+            const float wr = std::cos(ang);
+            const float wi = std::sin(ang);
+            for (int i = 0; i < N; i += len) {
+                float cr = 1.0f;
+                float ci = 0.0f;
+                for (int k = 0; k < len / 2; ++k) {
+                    const int a = i + k;
+                    const int b = i + k + len / 2;
+                    const float tr = re[b] * cr - im[b] * ci;
+                    const float ti = re[b] * ci + im[b] * cr;
+                    re[b] = re[a] - tr;
+                    im[b] = im[a] - ti;
+                    re[a] += tr;
+                    im[a] += ti;
+                    const float ncr = cr * wr - ci * wi;
+                    ci = cr * wi + ci * wr;
+                    cr = ncr;
+                }
+            }
+        }
+        const int nb = bins < 2 ? 2 : bins;
+        for (int b = 0; b < nb; ++b) {
+            // Log-spaced FFT bin index from 1 .. N/2-1
+            const float t = static_cast<float>(b) / static_cast<float>(nb - 1);
+            int k = static_cast<int>(std::pow(static_cast<float>(N / 2), t));
+            if (k < 1) k = 1;
+            if (k > N / 2 - 1) k = N / 2 - 1;
+            const float mag = std::sqrt(re[k] * re[k] + im[k] * im[k]) / (N * 0.5f);
+            outDb[b] = 20.0f * std::log10(std::max(mag, 1e-6f));
+        }
+    }
+
+
     // Real-time telemetry readouts (wait-free atomics)
     float getPeakLevel() const noexcept { return peakLevel_.load(std::memory_order_relaxed); }
     float getMasterPeakL() const noexcept { return masterPeakL_.load(std::memory_order_relaxed); }
@@ -1164,6 +1225,10 @@ private:
     // Performance telemetry
     std::atomic<float> peakLevel_{0.0f};
     std::atomic<float> masterPeakL_{0.0f};
+    // Mono master ring for the spectrum analyzer (written on the audio thread)
+    static constexpr int kSpecRingSize = 1024;
+    float specRing_[kSpecRingSize]{};
+    std::atomic<int> specWrite_{0};
     std::atomic<float> masterPeakR_{0.0f};
     std::atomic<float> cpuLoad_{0.0f};
     std::atomic<int32_t> xrunCount_{0};

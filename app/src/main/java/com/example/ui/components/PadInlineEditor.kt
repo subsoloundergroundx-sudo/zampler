@@ -798,6 +798,14 @@ private fun InlineMixEqPane(
     modifier: Modifier = Modifier
 ) {
     var eqEnabled by remember(pad.index, pad.eq.enabled) { mutableStateOf(pad.eq.enabled) }
+    // Live FFT spectrum of the master output, polled ~30 fps (getSpectrum returns -120 dB when engine is off)
+    var specBins by remember { mutableStateOf(FloatArray(64) { -120f }) }
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            specBins = NativeEngine.getSpectrum(64)
+            delay(33)
+        }
+    }
     var lowFreq by remember(pad.index, pad.eq.lowFreq) { mutableFloatStateOf(pad.eq.lowFreq) }
     var lowGain by remember(pad.index, pad.eq.lowGainDb) { mutableFloatStateOf(pad.eq.lowGainDb) }
     var midFreq by remember(pad.index, pad.eq.midFreq) { mutableFloatStateOf(pad.eq.midFreq) }
@@ -949,6 +957,23 @@ private fun InlineMixEqPane(
                         end = Offset(x, h),
                         strokeWidth = 1.dp.toPx()
                     )
+                }
+
+                // Live FFT analyzer bars (master output, log-spaced), drawn under the EQ curve
+                run {
+                    val count = specBins.size.coerceAtLeast(1)
+                    val slotW = w / count
+                    for (bi in 0 until count) {
+                        val db = specBins[bi].coerceIn(-90f, 0f)
+                        val bh = ((db + 90f) / 90f) * h
+                        if (bh > 0.5f) {
+                            drawRect(
+                                color = KoalaCyan.copy(alpha = 0.32f),
+                                topLeft = Offset(bi * slotW, h - bh),
+                                size = Size(slotW * 0.82f, bh)
+                            )
+                        }
+                    }
                 }
 
                 // Compute exact RBJ combined magnitude curve across width
