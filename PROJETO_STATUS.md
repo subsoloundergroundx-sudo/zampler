@@ -87,3 +87,10 @@ Gravados em 16/12 entre 23:49 e 23:52, no Xiaomi (23129RA5FL), no build anterior
 
 ### Como pedir o próximo vídeo
 Para cada teste, gravar mostrando: o que você tocou, o que esperava e o que aconteceu. Se possível, narrar em texto ou escrever o passo no chat, porque a narração não consegue ser transcrita aqui.
+## Resumo da conversa sobre os vídeos (17/12/2026)
+- Os vídeos não têm narração transcrita: a análise foi só pelas imagens. Explicações faladas precisam ser escritas no chat.
+- Os vídeos são de 16/12, antes das últimas correções. Por isso o "projeto começar vazio" e o shift em grupo ainda precisam de um teste novo.
+- Bloqueio principal: notas não aparecem ao tocar no grid do piano roll (vídeo 2).
+- Shift em grupo: a seleção e a barra de grupo funcionam (vídeo 3). Se o shift ainda mexe em uma nota só, é bug a corrigir, não algo já feito.
+- O FFT do EQ não aparece em nenhum vídeo: não foi testado.
+- Editor de layout: só o menu ⋮ com Edit Layout existe. O resto é próximo passo.
