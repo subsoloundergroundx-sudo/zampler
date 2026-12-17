@@ -1253,6 +1253,29 @@ fun PianoRollDialog(
                     }
                 }
 
+                // [ SEL ALL ] selects every note in the pattern, so group shift / volume / snap apply to all
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFF151416))
+                        .border(1.dp, KoalaCyan.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                        .sizeIn(minWidth = 60.dp, minHeight = 48.dp)
+                        .clickable(enabled = notes.isNotEmpty()) {
+                            selectedNoteKeys = notes.map { it.padIndex to it.tick }.toSet()
+                        }
+                        .padding(horizontal = 8.dp)
+                        .testTag("pr_btn_select_all"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "SEL ALL",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        color = KoalaCyan
+                    )
+                }
+
                 // [ UNDO | REDO ]
                 Row(
                     modifier = Modifier
