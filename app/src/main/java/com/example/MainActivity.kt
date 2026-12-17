@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -281,6 +282,8 @@ fun PadSamplerApp(
     var showProjectDialog by remember { mutableStateOf(false) }
     // Layout editor mode (toggled from the top-bar ⋮ menu)
     var layoutEditMode by remember { mutableStateOf(false) }
+    // Layout prototype: true = pads above the sample editor (SAMPLE tab, portrait)
+    var layoutPadsOnTop by remember { mutableStateOf(false) }
 
     // Long press action sheet
     var contextMenuPad by remember { mutableStateOf<Int?>(null) }
@@ -854,6 +857,28 @@ fun PadSamplerApp(
                         0 -> {
                             // SAMPLE: Real-time Koala-style Pad Inline Editor ABOVE 4x4 Pad Grid
                             val currentPad = pads[selectedPadIndex] ?: PadUiModel(selectedPadIndex)
+                            if (layoutEditMode) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(40.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(RetroDarkBg)
+                                        .border(1.dp, PastelYellow, RoundedCornerShape(6.dp))
+                                        .clickable { layoutPadsOnTop = !layoutPadsOnTop }
+                                        .testTag("layout_swap_btn"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (layoutPadsOnTop) "PADS EM CIMA: TROCAR" else "EDITOR EM CIMA: TROCAR",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        color = PastelYellow
+                                    )
+                                }
+                            }
+                            val editorSlot: @Composable ColumnScope.() -> Unit = {
                             PadInlineEditor(
                                 pad = currentPad,
                                 bpm = projectBpm,
@@ -877,7 +902,8 @@ fun PadSamplerApp(
                                     Toast.makeText(context, "Pad %02d cleared".format(idx + 1), Toast.LENGTH_SHORT).show()
                                 }
                             )
-
+                            }
+                            val gridSlot: @Composable ColumnScope.() -> Unit = {
                             BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -986,6 +1012,8 @@ fun PadSamplerApp(
                                     }
                                 )
                             }
+                            }
+                            if (layoutPadsOnTop) { gridSlot(); editorSlot() } else { editorSlot(); gridSlot() }
                         }
                         2 -> {
                             MixerView(
