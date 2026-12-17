@@ -933,7 +933,7 @@ fun PianoRollDialog(
                                             .sizeIn(minWidth = 54.dp, minHeight = 48.dp)
                                             .clickable {
                                                 val updated = notes.map { n ->
-                                                    if (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick) {
+                                                    if ((n.padIndex to n.tick) in selectedNoteKeys || (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick)) {
                                                         NativeEngine.setStepShift(n.padIndex, n.tick, 0.70f)
                                                         n.copy(shift = 0.70f)
                                                     } else n
@@ -966,7 +966,7 @@ fun PianoRollDialog(
                                             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                             .clickable {
                                                 val updated = notes.map { n ->
-                                                    if (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick) {
+                                                    if ((n.padIndex to n.tick) in selectedNoteKeys || (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick)) {
                                                         NativeEngine.setStepShift(n.padIndex, n.tick, 0.0f)
                                                         n.copy(shift = 0.0f)
                                                     } else n
@@ -1021,7 +1021,7 @@ fun PianoRollDialog(
                                     },
                                     onValueChangeFinished = { sh ->
                                         val updated = notes.map { n ->
-                                            if (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick) {
+                                            if ((n.padIndex to n.tick) in selectedNoteKeys || (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick)) {
                                                 NativeEngine.setStepShift(n.padIndex, n.tick, sh)
                                                 n.copy(shift = sh)
                                             } else n
@@ -1053,7 +1053,7 @@ fun PianoRollDialog(
                                     },
                                     onValueChangeFinished = { vel ->
                                         val updated = notes.map { n ->
-                                            if (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick) {
+                                            if ((n.padIndex to n.tick) in selectedNoteKeys || (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick)) {
                                                 n.copy(velocity = vel)
                                             } else n
                                         }
@@ -1079,7 +1079,7 @@ fun PianoRollDialog(
                                                 .clickable {
                                                     val nextDur = (targetNote.durationTicks - 1).coerceAtLeast(1)
                                                     val updated = notes.map { n ->
-                                                        if (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick) n.copy(durationTicks = nextDur) else n
+                                                        if ((n.padIndex to n.tick) in selectedNoteKeys || (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick)) n.copy(durationTicks = nextDur) else n
                                                     }
                                                     onCommitNotes(updated)
                                                 }
@@ -1102,7 +1102,7 @@ fun PianoRollDialog(
                                                 .clickable {
                                                     val nextDur = (targetNote.durationTicks + 1).coerceAtMost(lengthSteps * 2)
                                                     val updated = notes.map { n ->
-                                                        if (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick) n.copy(durationTicks = nextDur) else n
+                                                        if ((n.padIndex to n.tick) in selectedNoteKeys || (n.padIndex == targetNote.padIndex && n.tick == targetNote.tick)) n.copy(durationTicks = nextDur) else n
                                                     }
                                                     onCommitNotes(updated)
                                                 }

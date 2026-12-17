@@ -18,38 +18,8 @@ enum class SnapGrid(val label: String, val stepIncrement: Float) {
 object PatternBankUtils {
 
     fun defaultPatternBank(): List<PatternSlotConfig> {
-        val notes0 = captureEngineNotes()
-        val bank = MutableList(16) { idx ->
-            PatternSlotConfig(index = idx, lengthSteps = 16, notes = emptyList())
-        }
-        if (notes0.isNotEmpty()) {
-            bank[0] = PatternSlotConfig(index = 0, lengthSteps = NativeEngine.getPatternLength().coerceIn(8, 64), notes = notes0)
-        } else {
-            // Mirror default engine boom-bap pattern when native lib is absent (e.g., Robolectric unit tests)
-            bank[0] = PatternSlotConfig(
-                index = 0,
-                lengthSteps = 16,
-                notes = listOf(
-                    SequenceNote(0, 0, 1.0f, 0f, 2),
-                    SequenceNote(0, 12, 0.85f, 0f, 2),
-                    SequenceNote(0, 16, 0.95f, 0f, 2),
-                    SequenceNote(0, 20, 0.80f, 0f, 2),
-                    SequenceNote(0, 28, 0.90f, 0f, 2),
-                    SequenceNote(1, 8, 1.0f, 0f, 2),
-                    SequenceNote(1, 24, 1.0f, 0f, 2),
-                    SequenceNote(2, 0, 0.75f, 0f, 2),
-                    SequenceNote(2, 4, 0.60f, 0f, 2),
-                    SequenceNote(2, 8, 0.75f, 0f, 2),
-                    SequenceNote(2, 12, 0.60f, 0f, 2),
-                    SequenceNote(2, 16, 0.75f, 0f, 2),
-                    SequenceNote(2, 20, 0.60f, 0f, 2),
-                    SequenceNote(2, 24, 0.75f, 0f, 2),
-                    SequenceNote(2, 28, 0.60f, 0f, 2),
-                    SequenceNote(3, 28, 0.85f, 0f, 2)
-                )
-            )
-        }
-        return bank
+        // Project starts empty: 16 empty pattern slots, no demo notes
+        return MutableList(16) { idx -> PatternSlotConfig(index = idx, lengthSteps = 16, notes = emptyList()) }
     }
 
     fun captureEngineNotes(): List<SequenceNote> {

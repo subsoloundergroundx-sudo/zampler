@@ -668,6 +668,14 @@ fun PadSamplerApp(
             }
         }
 
+        // Fresh start with no saved project: empty pads and no demo pattern in the engine
+        if (autoStartEngine && NativeEngine.isAvailable && !ProjectManager.hasSavedProject(context)) {
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                NativeEngine.clearPattern()
+                for (p in 0 until 16) NativeEngine.clearPad(p)
+            }
+        }
+
         if (autoStartEngine && ProjectManager.hasSavedProject(context)) {
             isProjectLoading = true
             val loadRes = ProjectManager.loadProject(
