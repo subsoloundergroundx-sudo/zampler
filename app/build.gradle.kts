@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.padsampler.kxfzqp"
+    applicationId = "com.zampler.xx"
     minSdk = 26
     targetSdk = 34
     versionCode = 1
