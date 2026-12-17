@@ -930,6 +930,8 @@ fun PadSamplerApp(
                                     }
                                 )
                             }
+                            }
+                            if (layoutPadsOnTop) { gridSlot(); editorSlot() } else { editorSlot(); gridSlot() }
                         }
                         1 -> {
                             // SEQUENCE: Koala Transport + "Casinha" Pattern Blocks + Quick Toolbar ABOVE 4x4 Pad Grid (No nested scroll!)
